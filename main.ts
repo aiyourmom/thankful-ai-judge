@@ -21,6 +21,13 @@ if (codePoints < 1 || codePoints > 1000 || TEXT.trim().length === 0) {
 const outFile = join(outDir, "entry.txt");
 writeFileSync(outFile, TEXT, "utf8");
 // The grader collects /output as another user: make the file readable.
-chmodSync(outDir, 0o755);
-chmodSync(outFile, 0o644);
+// Never chmod the output DIRECTORY: the grader mounts /output writable but
+// not owned by this process's uid, so chmod on it throws EPERM and the
+// entrypoint exits non-zero. Only the file we wrote is ours to chmod.
+try {
+  chmodSync(outFile, 0o644);
+} catch {
+  // The file is already readable with the default umask; a failed chmod
+  // must not fail the entry.
+}
 console.log(`wrote ${outFile} (${codePoints} characters)`);
